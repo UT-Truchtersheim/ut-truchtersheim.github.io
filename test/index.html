@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Appli UT Truchtersheim</title>
-<meta name="ut-version" content="20261208-1037-21bb5d">
+<meta name="ut-version" content="20261208-1057-2134a1">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2B2E33">
@@ -77,6 +77,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sync.off{background:var(--orangel);color:var(--orange)}
 .vas{display:flex;align-items:center;gap:8px;background:var(--violet);color:#fff;font-size:13px;padding:7px 14px;flex:none}
 .vas button{margin-left:auto;background:#fff;color:var(--violet);border:0;border-radius:8px;padding:4px 10px;font-weight:600;cursor:pointer}
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .main{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 14px 24px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:none}
 .chef-vide{margin:6px 0 0;font-size:14px;color:#D6D9DD;line-height:1.4}
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--card);border-top:1px solid var(--line);flex:none;padding:4px 4px max(6px,env(safe-area-inset-bottom))}
@@ -431,7 +432,7 @@ i.lg{display:inline-grid;place-items:center;width:16px!important;height:16px!imp
 </style>
 
 <script src="lib/qrcode.min.js"></script>
-<script>window.UT_BUILD = {"v": "20261208-1037-21bb5d", "label": "1.0.3", "notes": ["Accueil : la page ne glisse plus sur le côté quand aucun chef de garde n’est encore renseigné.", "Aucune page ne peut plus être décalée latéralement en faisant glisser le doigt."]};</script>
+<script>window.UT_BUILD = {"v": "20261208-1057-2134a1", "label": "1.0.4", "notes": ["Signalement : un bouton Annuler permet d’abandonner la fiche.", "E-mails : chaque signalement est confirmé par e-mail à son auteur, et un service encore sans responsable prévient l’administrateur.", "Bandeau du haut : un second appui sur le mégaphone, les statistiques ou ton profil les referme.", "L’appli ne zoome plus par erreur.", "Notifications sur le téléphone activées par défaut.", "Infrastructures : le local ARI ne figure plus dans la liste des locaux."]};</script>
 <script src="config.js"></script>
 <script src="lib/xlsx.full.min.js" defer></script>
 <script>
@@ -458,7 +459,7 @@ const MOTIFS = ['Pièce commandée', 'Intervention d’un prestataire', 'Command
 const PRIO = { normale: 'Normale', importante: 'Importante', urgente: 'Urgente' };
 const VEH = ['VSAV', 'FPTSR', 'FS', 'VLCDG', 'VLR'];
 const MATS = ['ARI', 'Caméra thermique', 'Lot de sauvetage', 'Lot éclairage', 'Tronçonneuse', 'Groupe électrogène', 'Tuyaux et lances', 'Échelle à coulisse', 'Autre matériel'];
-const LOCS = ['Remise', 'Vestiaires hommes', 'Vestiaires femmes', 'Douches', 'Salle de cours', 'Foyer et cuisine', 'Bureau', 'Salle de sport', 'Parking et cour', 'Local ARI'];
+const LOCS = ['Remise', 'Vestiaires hommes', 'Vestiaires femmes', 'Douches', 'Salle de cours', 'Foyer et cuisine', 'Bureau', 'Salle de sport', 'Parking et cour'];
 const PHAL = ['VSAV', 'FPTSR', 'FS', 'VLCDG', 'Pharmacie de la caserne'];
 
 function baseServices() {
@@ -553,7 +554,7 @@ function seed() {
   rs = 20261207;
   const T = now();
   const S = { v: 8, codeReqs: [], uid: null, guest: false, viewAs: null, offline: false, users: baseUsers(), services: baseServices(), anos: [], infos: [], notifs: [], journal: [], garde: {}, guestMine: [], settings: { relance: 7 }, dismiss: [] };
-  S.users.forEach((u, k) => { u.push = k % 4 !== 3; });
+  S.users.forEach(u => { u.push = true; });
   const A = (o, dAgo) => {
     const created = T - dAgo * DAY - Math.floor(rnd() * 8) * 36e5;
     const a = Object.assign({ k: uid(), type: '', obj: '', prio: 'normale', indispo: false, statut: 'nouvelle', motif: '', assigne: null, suivis: [], photo: null, log: [], guest: null }, o, { created, updated: created, done: null });
@@ -1035,6 +1036,7 @@ function vSig() {
   ${isGuest() ? `<label class="field${ER('gnom')}"><span>Nom et prénom <i class="req">*</i></span><input id="gnom" data-f="gnom" value="${h(g.gnom || '')}" autocomplete="name"></label>
   <label class="field${ER('gut')}"><span>UT ou centre d’origine <i class="req">*</i></span><input id="gut" data-f="gut" value="${h(g.gut || '')}" placeholder="Ex. : UT Hochfelden"></label>` : `<p class="small mute">Envoyé au nom de ${h(uName(me().id))}.</p>`}
   <p class="hint" style="margin:-4px 0 10px"><i class="req">*</i> obligatoire</p>
+  <button class="btn w" data-a="sigCancel"${U.busy ? ' disabled' : ''} style="margin-bottom:8px">${ic('x', 18)} Annuler</button>
   <button class="btn p w" data-a="sigSend"${U.busy ? ' disabled' : ''}>${bIc('sigSend', 'send')} ${U.busy === 'sigSend' ? 'Envoi…' : 'Envoyer le signalement'}</button>`;
 }
 
@@ -1120,7 +1122,7 @@ function vAdmin() {
     const H = S.codeReqs.filter(r => r.statut !== 'attente').sort((a, b) => b.t - a.t).slice(0, 8);
     const todo = S.users.filter(x => x.actif && !x.codeSent);
     const guess = r => (S.users.find(x => norm(x.prenom + x.nom) === norm(r.prenom + r.nom)) || {}).id || '';
-    b = `<div class="box info">${ic('shield-check', 18)}<span>Un code n’est jamais envoyé à l’adresse tapée par le demandeur, seulement à l’adresse professionnelle enregistrée ici. Si nom et adresse correspondent, l’envoi est automatique ; sinon la demande t’attend ci-dessous.</span></div>
+    b = `<div class="box info">${ic('shield-check', 18)}<span>Un code n’est jamais envoyé à l’adresse tapée par le demandeur, seulement à l’adresse enregistrée ici. Si nom et adresse correspondent, l’envoi est automatique ; sinon la demande t’attend ci-dessous.</span></div>
     <div class="sec"><h2>À vérifier</h2><span class="small mute">${P.length}</span></div>
     ${P.length ? P.map(r => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${h(r.prenom)} ${h(r.nom)}</b><span class="small mute">${ago(r.t)}</span></div>
       <div class="small">Adresse donnée : <b>${h(r.mail)}</b></div><div class="small txt-red" style="margin:2px 0 8px">${h(r.raison || '')}</div>
@@ -1154,7 +1156,7 @@ function vAdmin() {
 
 /* ===================== Fenêtres (feuilles) ===================== */
 const pushHTML = () => U.pushB ? `<div class="pushb" role="status" aria-live="polite"><span class="pi">UT</span><span class="pt"><span class="pa">UT TRUCHTERSHEIM · maintenant</span><b>${h(U.pushB.t)}</b><span>${h(U.pushB.b)}</span></span></div>` : '';
-const PUSHCHK = id => `<label class="chk"><input type="checkbox" id="${id}"> ${ic('smartphone', 16)} Envoyer aussi une notification sur les téléphones</label><p class="hint" style="margin:-4px 0 8px">S’affiche sur l’écran de verrouillage des agents qui ont activé les notifications. À garder pour ce qui est important.</p>`;
+const PUSHCHK = id => REAL ? '' : `<label class="chk"><input type="checkbox" id="${id}"> ${ic('smartphone', 16)} Envoyer aussi une notification sur les téléphones</label><p class="hint" style="margin:-4px 0 8px">S’affiche sur l’écran de verrouillage des agents qui ont activé les notifications. À garder pour ce qui est important.</p>`;
 const toastHTML = () => pushHTML() + (U.toast ? `<div class="toast${U.toastErr ? ' err' : ''}${U.run ? ' up' : ''}" role="status" aria-live="polite">${ic(U.toastErr ? 'circle-alert' : 'circle-check', 18)}${h(U.toast)}</div>` : '');
 function sheetHTML() {
   if (!U.sheet) return '';
@@ -1262,7 +1264,7 @@ function shProfile() {
   const u = me(), ru = user(S.uid);
   return ['Mon profil', `<div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><span class="av lg">${ini(u)}</span><div><b style="font-size:18px">${h(uName(u.id))}</b><div>${u.roles.filter(r => r !== 'agent').map(r => `<span class="rl ${r}">${{ admin: 'Administrateur', dir: 'Direction', cdg: 'Chef de garde', amical: 'Amicaliste', bureau: 'Bureau de l’amicale' }[r] || r}</span>`).join('')}${mySvcs().map(s => `<span class="rl resp">Resp. ${h(svc(s).nom)}</span>`).join('')}</div></div></div>
   <label class="chk"><input type="checkbox" data-c="pushTog"${u.push ? ' checked' : ''}> ${ic('smartphone', 16)} Notifications sur ce téléphone</label>
-  <p class="hint" style="margin:-4px 0 8px">Pour les diffusions marquées « téléphone ». Sur iPhone, ajoute d’abord l’appli à l’écran d’accueil (Partager › Sur l’écran d’accueil).</p>
+  <p class="hint" style="margin:-4px 0 8px">${REAL ? 'Les notifications sur le téléphone arrivent avec une prochaine mise à jour ; ton choix est déjà enregistré. ' : ''}Pour les diffusions marquées « téléphone ». Sur iPhone, ajoute d’abord l’appli à l’écran d’accueil (Partager › Sur l’écran d’accueil).</p>
   <label class="chk"><input type="checkbox" data-c="mailNotif"${u.mailNotif ? ' checked' : ''}> Recevoir aussi les notifications par e-mail</label>
   <div class="panel"><h4>${ic('key-round', 18)} Mon code personnel</h4><p class="small mute" style="margin:0 0 8px">${u.ownCode ? 'Code choisi par toi ' + ago(u.ownCode) + '.' : 'Tu utilises le code remis par l’administrateur.'} Ne le prête pas. En cas d’oubli, l’administrateur t’en donne un nouveau.</p><button class="btn s w" data-a="myCode">${ic('pencil', 16)} ${u.ownCode ? 'Changer mon code' : 'Choisir mon propre code'}</button></div>
   ${ru && ru.roles.includes('admin') ? `<div class="panel"><h4>${ic('eye', 18)} Voir l’appli comme…</h4><select class="inp" data-c="viewAs"><option value="">Choisir un utilisateur</option>${S.users.filter(x => x.id !== S.uid).map(x => `<option value="${x.id}"${S.viewAs === x.id ? ' selected' : ''}>${h(uName(x.id))}</option>`).join('')}</select></div>` : ''}
@@ -1276,7 +1278,7 @@ function shUser(id) {
   const x = id ? user(id) : { id: '', grade: '', prenom: '', nom: '', tel: '', roles: ['agent'], actif: true, code: '' };
   return [id ? h(uName(id)) : 'Nouvel utilisateur', `<div class="row2"><label class="field"><span>Grade</span><input id="ug" value="${h(x.grade)}"></label><label class="field"><span>Téléphone</span><input id="ut" value="${h(x.tel)}" inputmode="tel"></label></div>
   <div class="row2"><label class="field"><span>Prénom</span><input id="up" value="${h(x.prenom)}"></label><label class="field"><span>Nom</span><input id="un" value="${h(x.nom)}"></label></div>
-  <label class="field"><span>E-mail professionnel</span><input id="um" type="email" value="${h(x.mail || '')}" placeholder="prenom.nom@…"></label>
+  <label class="field"><span>E-mail</span><input id="um" type="email" value="${h(x.mail || '')}" placeholder="prenom.nom@…"></label>
   <p class="hint" style="margin-top:-8px;margin-bottom:12px">Seule adresse à laquelle son code peut être envoyé.</p>
   <div class="field"><span>Rôles (cumulables)</span>
   ${[['agent', 'Personnel de l’UT'], ['dir', 'Direction de l’UT'], ['cdg', 'Chef de garde (diffuse le planning de sa semaine)'], ['amical', 'Accès à l’amicale (cotisant)'], ['bureau', 'Bureau de l’amicale (seul à pouvoir diffuser à l’amicale)'], ['admin', 'Administrateur de l’appli']].map(r => `<label class="chk"><input type="checkbox" class="urole" value="${r[0]}"${x.roles.includes(r[0]) ? ' checked' : ''}> ${r[1]}</label>`).join('')}</div>
@@ -1320,13 +1322,13 @@ function shCodeReq() {
   if (c.step === 'done') {
     const x = c.match ? user(c.match) : null;
     return ['Demande envoyée', `<div class="ok" style="padding-top:4px"><div class="big-ic">${ic('send', 34)}</div>
-    <p>Si ces informations correspondent à un agent de l’UT, ton code vient de partir vers ton adresse e-mail professionnelle. Sinon, ta demande est transmise à l’administrateur, qui te répondra.</p></div>
+    <p>Si ces informations correspondent à un agent de l’UT, ton code vient de partir vers ton adresse e-mail. Sinon, ta demande est transmise à l’administrateur, qui te répondra.</p></div>
     ${c.real ? '' : `<div class="box warn">${ic('eye', 18)}<span><b>Démo seulement</b> · ${x ? 'nom et adresse reconnus : envoi automatique. Voici l’e-mail reçu.' : 'pas de correspondance exacte : la demande attend Alexis, dans Administration › Codes d’accès.'}</span></div>
     ${x ? mailHTML(x) : ''}`}<button class="btn w" data-a="close" style="margin-top:12px">Fermer</button>`];
   }
-  return ['Demander mon code d’accès', `<p class="small" style="margin-top:0">Réservé aux agents de l’UT Truchtersheim. Ton code sera envoyé <b>uniquement</b> à ton adresse e-mail professionnelle enregistrée : personne d’autre ne peut le recevoir à ta place.</p>
+  return ['Demander mon code d’accès', `<p class="small" style="margin-top:0">Réservé aux agents de l’UT Truchtersheim. Ton code sera envoyé <b>uniquement</b> à ton adresse e-mail enregistrée : personne d’autre ne peut le recevoir à ta place.</p>
   <div class="row2"><label class="field"><span>Prénom</span><input id="crp" autocomplete="given-name" value="${h(c.prenom || '')}"></label><label class="field"><span>Nom</span><input id="crn" autocomplete="family-name" value="${h(c.nom || '')}"></label></div>
-  <label class="field"><span>Adresse e-mail professionnelle</span><input id="crm" type="email" autocomplete="email" value="${h(c.mail || '')}" placeholder="prenom.nom@…"></label>
+  <label class="field"><span>Adresse e-mail</span><input id="crm" type="email" autocomplete="email" value="${h(c.mail || '')}" placeholder="prenom.nom@…"></label>
   <button class="btn p w" data-a="crAsk"${U.busy ? ' disabled' : ''}>${bIc('crAsk', 'send')} Recevoir mon code</button>
   <p class="hint">Démo : essaie Léa Jung, lea.jung@exemple.fr (reconnue), ou une autre adresse (vérification par l’administrateur).</p>`];
 }
@@ -1627,7 +1629,7 @@ function vRun() {
     ${!own || own === me_ ? (zd < z.items.length ? `<button class="lnk" data-a="zoneOk" data-v="${zi}" style="margin:4px 0 2px">Tout le reste conforme</button>` : '') : ''}
     ${z.items.map(it => { const r = L.res[it.id]; return `<div class="irow"><div class="in"><b>${h(it.nom)}</b><span class="small mute">${[String(it.qte) !== '1' ? '× ' + h(it.qte) : '', it.rem ? h(it.rem) : '', r && r.by !== me_ ? ISTAT[r.st].toLowerCase() + ' selon ' + h(pShort(r.by)) : ''].filter(Boolean).join(' · ')}</span></div>
     <div class="ist">${Object.keys(ISTAT).filter(k => k !== 'perime' || it.per || it.svc === 'PHA').map(k => `<button class="${r && r.st === k ? 'on ' + k : ''}" data-a="iSt" data-v="${it.id}|${k}" aria-label="${ISTAT[k]}">${k === 'ok' ? ic('check', 16) : ISTAT[k]}</button>`).join('')}</div>
-    ${r && r.st !== 'ok' ? `<input class="inp${r.st === 'hs' && !(L.notes[it.id] || '').trim() && U.hsErr ? ' err' : ''}" data-n="${it.id}" placeholder="${r.st === 'hs' ? 'Décris le défaut (obligatoire) : ne s’allume plus, fissuré, fuite…' : r.st === 'manque' ? 'Précision : quantité trouvée…' : 'Précision : date de péremption…'}" value="${h(L.notes[it.id] || '')}" style="margin-top:6px;min-height:38px;font-size:15px">${r.st === 'hs' ? '<p class="hint" style="margin:3px 0 0">Défaut à décrire : le service doit savoir quoi réparer ou remplacer.</p>' : ''}` : ''}</div>`; }).join('')}</div>`;
+    ${r && r.st !== 'ok' ? `<input class="inp${r.st === 'hs' && !(L.notes[it.id] || '').trim() && U.hsErr ? ' err' : ''}" data-n="${it.id}" placeholder="${r.st === 'hs' ? 'Décris le défaut (obligatoire) : ne s’allume plus, fissuré, fuite…' : r.st === 'manque' ? 'Précision : quantité trouvée…' : 'Précision : date de péremption…'}" value="${h(L.notes[it.id] || '')}" style="margin-top:6px;min-height:38px;font-size:16px">${r.st === 'hs' ? '<p class="hint" style="margin:3px 0 0">Défaut à décrire : le service doit savoir quoi réparer ou remplacer.</p>' : ''}` : ''}</div>`; }).join('')}</div>`;
   }).join('')}
   <p class="hint" style="text-align:center">Validé par l’un d’entre vous pour tout le monde. Chaque point non conforme crée un signalement au service concerné.</p>
   <div class="stick"><div class="sp"><b>${done}/${all.length}</b><span>${done < all.length ? 'restent ' + (all.length - done) : 'tout est vérifié'}</span></div><button class="btn inter" data-a="invPause" aria-label="Départ en intervention : mettre l’inventaire en pause">${ic('siren', 18)} Intervention</button><button class="btn ${done < all.length ? 'd' : 'p'}" data-a="invSend"${U.busy ? ' disabled' : ''}>${bIc('inv', 'circle-check')} Valider</button></div>
@@ -1903,7 +1905,7 @@ function shAide() {
   if (u && canPilot()) S_.push(['Direction', `<p>Tu vois toutes les demandes, y compris confidentielles. Dans une demande : changer la priorité, réaffecter à un autre service, relancer le responsable. Dans <b>Inventaire</b>, le tableau de contrôle montre jour par jour ce qui a été fait. Les chiffres détaillés sont dans <b>Statistiques</b> (icône en haut).</p>`]);
   if (u && has('bureau')) S_.push(['Bureau de l’amicale', `<p>Dans <b>Infos › Amicale</b>, touche <b>Diffuser</b>. Pour un événement, indique la date et ouvre les inscriptions : tu vois les inscrits et peux copier la liste.</p>`]);
   S_.push(['Bandeau vert ou orange', `<p><b>Vert « À jour »</b> : l’appli est synchronisée ; touche-le pour actualiser. <b>Orange « Hors réseau »</b> : ce que tu saisis est gardé sur le téléphone et part tout seul au retour du réseau. Ne te déconnecte pas tant qu’un envoi est en attente.</p>`]);
-  S_.push(['Code d’accès', `<p>Ton code personnel de 8 caractères t’est envoyé à ton adresse e-mail professionnelle. Perdu ou jamais reçu : sur l’écran de connexion, touche <b>Demander mon code d’accès</b>. Ne le prête à personne.</p>`]);
+  S_.push(['Code d’accès', `<p>Ton code personnel de 8 caractères t’est envoyé à ton adresse e-mail. Perdu ou jamais reçu : sur l’écran de connexion, touche <b>Demander mon code d’accès</b>. Ne le prête à personne.</p>`]);
   S_.push(['Installer l’appli sur le téléphone', `<p><b>Android</b> (Chrome) : menu ⋮ puis « Installer l’application ». <b>iPhone</b> (Safari) : bouton Partager puis « Sur l’écran d’accueil ». L’appli s’ouvre ensuite comme les autres, depuis son icône.</p>`]);
   return ['Aide et mode d’emploi', `<p class="small mute" style="margin-top:0">${u ? 'Adapté à ton profil : ' + h(uName(u.id)) : isGuest() ? 'Personnel extérieur en garde' : 'Pour tous les agents'}.</p>${S_.map((s, i) => hlp(s[0], s[1], i === 0)).join('')}`];
 }
@@ -1954,7 +1956,11 @@ function loginAs(id) {
 }
 
 const ACT = {
-  tab: v => { U.tab = v; U.sheet = null; if (v === 'inv') U.runDone = null; if (v === 'sig' && U.sig && U.sig.done) U.sig = null; go(); const m = $('#main'); if (m) m.scrollTop = 0; },
+  sigCancel: () => { U.sig = null; U.tab = 'accueil'; toast('Signalement annulé'); go(); },
+  tab: v => {
+    if (v === U.tab && (v === 'infos' || v === 'stats')) v = U.tabAvant && U.tabAvant !== v ? U.tabAvant : 'accueil';
+    else if (v !== U.tab && !['infos', 'stats', 'admin'].includes(U.tab)) U.tabAvant = U.tab;
+    U.tab = v; U.sheet = null; if (v === 'inv') U.runDone = null; if (v === 'sig' && U.sig && U.sig.done) U.sig = null; go(); const m = $('#main'); if (m) m.scrollTop = 0; },
   demo: v => loginAs(v || null),
   guest: () => loginAs(null),
   login: () => {
@@ -1983,7 +1989,7 @@ const ACT = {
     toast('Code changé : utilise-le à ta prochaine connexion'); stay();
   },
   logout: () => { S.uid = null; S.guest = false; S.viewAs = null; U.sheet = null; go(); },
-  profile: () => { U.sheet = ['profile']; stay(); },
+  profile: () => { U.sheet = U.sheet && U.sheet[0] === 'profile' ? null : ['profile']; stay(); },
   close: () => { U.sheet = null; U.askMotif = false; stay(); },
   aide: () => { U.sheet = ['aide']; stay(); },
   closeOv: (v, t, e) => { if (e.target === t) ACT.close(); },
@@ -2203,6 +2209,9 @@ document.addEventListener('change', e => {
   if (t.dataset && t.dataset.c && CHG[t.dataset.c]) CHG[t.dataset.c](t.value, t);
 });
 let noteT;
+/* Pas de zoom : pincement (iPhone) et double-tap bloqués */
+['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 const RK = {};   /* numéro provisoire → numéro attribué par le moteur */
 document.addEventListener('input', e => {
   const t = e.target;

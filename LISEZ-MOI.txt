@@ -1,4 +1,4 @@
-Appli UT Truchtersheim - fichiers du site (version 20261208-1037-21bb5d)
+Appli UT Truchtersheim - fichiers du site (version 20261208-1057-2134a1)
 
 Racine  = appli EN SERVICE   -> https://ut-truchtersheim.github.io/
 test/   = appli de TEST      -> https://ut-truchtersheim.github.io/test/
