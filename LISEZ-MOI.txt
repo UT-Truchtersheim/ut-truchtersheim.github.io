@@ -1,0 +1,8 @@
+Appli UT Truchtersheim - fichiers du site (version 20261207-2354-1fdc3d)
+
+Racine  = appli EN SERVICE   -> https://ut-truchtersheim.github.io/
+test/   = appli de TEST      -> https://ut-truchtersheim.github.io/test/
+
+Pour publier une mise à jour : recopier tous les fichiers dans le dossier du dépôt
+SAUF les deux config.js (ils contiennent l'adresse de chaque moteur).
+Toujours mettre à jour test/ d'abord, vérifier, puis la racine.
