@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Appli UT Truchtersheim</title>
-<meta name="ut-version" content="20261208-1031-56351f">
+<meta name="ut-version" content="20261208-1037-21bb5d">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2B2E33">
@@ -77,7 +77,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sync.off{background:var(--orangel);color:var(--orange)}
 .vas{display:flex;align-items:center;gap:8px;background:var(--violet);color:#fff;font-size:13px;padding:7px 14px;flex:none}
 .vas button{margin-left:auto;background:#fff;color:var(--violet);border:0;border-radius:8px;padding:4px 10px;font-weight:600;cursor:pointer}
-.main{flex:1;overflow-y:auto;padding:14px 14px 24px;-webkit-overflow-scrolling:touch}
+.main{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 14px 24px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:none}
+.chef-vide{margin:6px 0 0;font-size:14px;color:#D6D9DD;line-height:1.4}
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--card);border-top:1px solid var(--line);flex:none;padding:4px 4px max(6px,env(safe-area-inset-bottom))}
 .tab{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;padding:6px 2px;font-size:12px;color:var(--mute);cursor:pointer;border-radius:10px}
 .tab.on{color:var(--red);font-weight:600}
@@ -430,7 +431,7 @@ i.lg{display:inline-grid;place-items:center;width:16px!important;height:16px!imp
 </style>
 
 <script src="lib/qrcode.min.js"></script>
-<script>window.UT_BUILD = {"v": "20261208-1031-56351f", "label": "1.0.2", "notes": ["Mises à jour automatiques : quand une nouvelle version est publiée, l’appli l’installe elle-même et te dit ce qui a changé.", "Affichage plus fluide : l’écran ne saute plus et les fenêtres ne se rechargent plus pendant que tu les utilises.", "Inventaire du VSAV : boîte de gants XL ajoutée au support de gants.", "Diffusion du planning : le choix du fichier propose directement tes documents (Excel ou PDF)."]};</script>
+<script>window.UT_BUILD = {"v": "20261208-1037-21bb5d", "label": "1.0.3", "notes": ["Accueil : la page ne glisse plus sur le côté quand aucun chef de garde n’est encore renseigné.", "Aucune page ne peut plus être décalée latéralement en faisant glisser le doigt."]};</script>
 <script src="config.js"></script>
 <script src="lib/xlsx.full.min.js" defer></script>
 <script>
@@ -729,7 +730,7 @@ function aCard(a) {
 const chefNow = () => user(wk(0).chef);
 function chefCard() {
   const w = wk(0), c = user(w.chef);
-  if (!c) return `<div class="card chef"><div class="chef-top"><span class="mute">Semaine ${w.n}</span></div><div class="big" style="font-size:22px">Chef de garde pas encore renseigné</div><p class="tel" style="margin:6px 0 0">Il apparaît dès que le chef de garde diffuse son planning de la semaine.</p></div>`;
+  if (!c) return `<div class="card chef"><div class="chef-top"><span class="mute">Semaine ${w.n}</span></div><div class="big" style="font-size:22px">Chef de garde pas encore renseigné</div><p class="chef-vide">Il apparaît dès que le chef de garde diffuse son planning de la semaine.</p></div>`;
   return `<div class="card chef">
   <div class="chef-top"><span class="mute">Semaine ${w.n} · ${wkLabel(w)}</span></div>
   <div class="chef-name"><div class="av lg">${ini(c)}</div><div><div class="lbl">Chef de garde de la semaine</div><div class="big">${h(uName(c.id))}</div><div class="tel">${h(c.tel)}</div></div></div>
