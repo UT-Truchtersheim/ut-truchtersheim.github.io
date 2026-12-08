@@ -1,5 +1,5 @@
-// Service worker : l'appli s'ouvre même sans réseau. Version 20261207-2354-1fdc3d
-const V = 'ut-20261207-2354-1fdc3d';
+// Service worker : l'appli s'ouvre même sans réseau. Version 20261208-1005-b8b708
+const V = 'ut-20261208-1005-b8b708';
 const SHELL = ['./', 'index.html', 'config.js', 'lib/qrcode.min.js', 'lib/xlsx.full.min.js', 'fonts/fonts.css', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
